@@ -13,7 +13,7 @@ fn f {n:pos | n <= 1048576}
   (doc: !$DB.book_document(1), c: !$DB.book_container(1), n: int n): void = let
   val @(pfc | ba) = $A.barr_of_arr($A.alloc<byte>(n))
   val @(fz, cb) = $A.barr_freeze(ba)
-  val read = $CB.book_sheet_read(cb, n, 1, @(255, 255, 255), @(250, 240, 220))
+  val read = $CB.book_sheet_read_at(cb, 0, n, 1, @(255, 255, 255), @(250, 240, 220))
   val () = $DB.add_book_sheet(pfc | doc, c, cb, read)
   val () = $CB.book_read_free(read)
 in $A.cborrow_drop(fz, cb) end

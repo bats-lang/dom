@@ -78,9 +78,9 @@ fn play {l:agz}{n:pos}{cs:$A.cells}{l2:agz}{n2:pos}{cs2:$A.cells}{l3:agz}{n3:pos
           val () = (if n >= 24 then
               $DB.add_book_element(pfd | doc, c, eb, 2, cbid, 4, $DB.BookTagP(), chapter, 12, 1) else ())
           val () = (if n >= 24 then $DB.set_book_names(pfd | doc, c, eb, 2, 1, chapter, 14, 10) else ())
-          val read = $CB.book_sheet_read(sheet, n2, 1, @(255, 255, 255), @(250, 240, 220))
-          val read_y = $CB.book_sheet_read(style, n3, 1, @(255, 255, 255), @(250, 240, 220))
-          val decls = $CB.book_style_read(style, n3, 1, @(255, 255, 255), @(250, 240, 220))
+          val read = $CB.book_sheet_read_at(sheet, 0, n2, 1, @(255, 255, 255), @(250, 240, 220))
+          val read_y = $CB.book_sheet_read_at(style, 0, n3, 1, @(255, 255, 255), @(250, 240, 220))
+          val decls = $CB.book_style_read_at(style, 0, n3, 1, @(255, 255, 255), @(250, 240, 220))
           val () = $DB.set_book_style(pfy | doc, c, eb, 2, style, read_y, decls)
           val () = $DB.add_book_sheet(pfs | doc, c, sheet, read)
           val () = $CB.book_decls_free(decls)

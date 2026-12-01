@@ -35,8 +35,8 @@ fn write_chapter {l:agz}{n:pos}{cs:$A.cells}
       | ~$DB.BookContainerMade(c) => let
           val () = $DB.add_book_element(pf | doc, c, eb, 2, sb, 5, $DB.BookTagP(), src, 0, 1)
           val () = $DB.set_book_names(pf | doc, c, eb, 2, 1, src, 0, 1)
-          val read = $CB.book_sheet_read(src, n, 1, @(255, 255, 255), @(250, 240, 220))
-          val decls = $CB.book_style_read(src, n, 1, @(255, 255, 255), @(250, 240, 220))
+          val read = $CB.book_sheet_read_at(src, 0, n, 1, @(255, 255, 255), @(250, 240, 220))
+          val decls = $CB.book_style_read_at(src, 0, n, 1, @(255, 255, 255), @(250, 240, 220))
           val () = $DB.set_book_style(pf | doc, c, eb, 2, src, read, decls)
           val () = $DB.add_book_sheet(pf | doc, c, src, read)
           val () = $CB.book_decls_free(decls)
