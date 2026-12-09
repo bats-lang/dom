@@ -149,6 +149,18 @@ vtypedef doc_vt(l:addr) = document(l)
   {l:agz}{li:agz}{ni:pos | ni < 256}
   (doc: !document(l), id: !$A.borrow(byte, li, ni), ilen: int ni): void
 
+(* Stops the media at and under element id (STOP_MEDIA, the bridge's
+   opcode 21; keyword: stop-media): the element and each audio and video
+   inside it, the copies clone_element made included (they have no id),
+   lose their src and their source children, then load() runs, which
+   aborts a fetch that is running or about to start. So the blob URLs
+   they used can be revoked in the same flush with no fetch of them
+   failing. A bridge older than the operation (bats-lang/bridge#315)
+   stops its flush at it, so an app moves its bridge lock first *)
+#pub fun stop_media
+  {l:agz}{li:agz}{ni:pos | ni < 256}
+  (doc: !document(l), id: !$A.borrow(byte, li, ni), ilen: int ni): void
+
 (* The text of element id: t[off, off + len) *)
 #pub fun set_text
   {l:agz}{li,lt:agz}{ni:pos | ni < 256}{nt:pos}{o,k:nat | o + k <= nt; k < 65536}
@@ -1588,14 +1600,20 @@ implement set_scroll_left{l}{li}{ni}(doc, id, ilen, value) = _scroll_op(doc, 11,
 
 implement set_scroll_top{l}{li}{ni}(doc, id, ilen, value) = _scroll_op(doc, 12, id, ilen, value)
 
-implement remove_children{l}{li}{ni}(doc, id, ilen) = let
+(* [code][id]: REMOVE_CHILDREN (3) or STOP_MEDIA (21) *)
+fn _id_op {l:agz}{li:agz}{ni:pos | ni < 256}{code:nat | code < 256}
+  (doc: !document(l), code: int code, id: !$A.borrow(byte, li, ni), ilen: int ni): void = let
   val+ @doc_mk(buf, cursor, _, _) = doc
   val c = _iflush(buf, cursor, 259)
-  val () = _wb(buf, c, 3)
+  val () = _wb(buf, c, code)
   val off = _wid_borrow(buf, c + 1, id, ilen)
   val () = cursor := off
   prval () = fold@(doc)
 in end
+
+implement remove_children{l}{li}{ni}(doc, id, ilen) = _id_op(doc, 3, id, ilen)
+
+implement stop_media{l}{li}{ni}(doc, id, ilen) = _id_op(doc, 21, id, ilen)
 
 implement set_text{l}{li,lt}{ni}{nt}{o,k}(doc, id, ilen, t, off0, len) = let
   val+ @doc_mk(buf, cursor, _, _) = doc
