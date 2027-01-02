@@ -161,6 +161,19 @@ vtypedef doc_vt(l:addr) = document(l)
   {l:agz}{li:agz}{ni:pos | ni < 256}
   (doc: !document(l), id: !$A.borrow(byte, li, ni), ilen: int ni): void
 
+(* A shadow root for element host, named root (ATTACH_SHADOW, the bridge's
+   opcode 22; keyword: attach-shadow): host.attachShadow({mode: 'open'}).
+   The root's id is where add_element takes a parent, so elements are made
+   under the root and reached by their own ids. The bridge says a refusal
+   (no host, a host that cannot have a root, a root id in use) with
+   console.error and goes on, so nothing is answered here. A bridge older
+   than the operation (bridge 2027.1.2.32566) stops its flush at it, so an
+   app moves its bridge lock first *)
+#pub fun attach_shadow
+  {l:agz}{lh,lr:agz}{nh,nr:pos | nh < 256; nr < 256}
+  (doc: !document(l), host: !$A.borrow(byte, lh, nh), hlen: int nh,
+   root: !$A.borrow(byte, lr, nr), rlen: int nr): void
+
 (* The text of element id: t[off, off + len) *)
 #pub fun set_text
   {l:agz}{li,lt:agz}{ni:pos | ni < 256}{nt:pos}{o,k:nat | o + k <= nt; k < 65536}
@@ -190,6 +203,15 @@ vtypedef doc_vt(l:addr) = document(l)
 #pub fun set_attr
   {l:agz}{li,lv:agz}{ni:pos | ni < 256}{nv:pos}{o,k:nat | o + k <= nv; k < 65536}
   (doc: !document(l), id: !$A.borrow(byte, li, ni), ilen: int ni, name: attribute,
+   v: !$A.borrow(byte, lv, nv), off: int o, len: int k): void
+
+(* The slot attribute of element id: v[off, off + len), the name of the slot
+   of a shadow root the element fills (keyword: attach-shadow). It is a
+   function of its own and not a constructor of attribute, so a match of
+   attribute written in full elsewhere still holds *)
+#pub fun set_slot
+  {l:agz}{li,lv:agz}{ni:pos | ni < 256}{nv:pos}{o,k:nat | o + k <= nv; k < 65536}
+  (doc: !document(l), id: !$A.borrow(byte, li, ni), ilen: int ni,
    v: !$A.borrow(byte, lv, nv), off: int o, len: int k): void
 
 (* Removes attribute name of element id *)
@@ -1697,6 +1719,29 @@ implement set_attr{l}{li,lv}{ni}{nv}{o,k}(doc, id, ilen, name, v, off0, len) = l
   val () = _wu16le(buf, off, len)
   val () = _cregion(buf, off + 2, v, off0, len, 0)
   val () = cursor := off + 2 + len
+  prval () = fold@(doc)
+in end
+
+implement set_slot{l}{li,lv}{ni}{nv}{o,k}(doc, id, ilen, v, off0, len) = let
+  val+ @doc_mk(buf, cursor, _, _) = doc
+  val c = _iflush(buf, cursor, 66051)
+  val () = _wb(buf, c, 2)
+  val off = _wid_borrow(buf, c + 1, id, ilen)
+  val off = _write_name(buf, off, "slot", "")
+  val () = _wu16le(buf, off, len)
+  val () = _cregion(buf, off + 2, v, off0, len, 0)
+  val () = cursor := off + 2 + len
+  prval () = fold@(doc)
+in end
+
+(* [22][host id][root id]: ATTACH_SHADOW *)
+implement attach_shadow{l}{lh,lr}{nh,nr}(doc, host, hlen, root, rlen) = let
+  val+ @doc_mk(buf, cursor, _, _) = doc
+  val c = _iflush(buf, cursor, 521)
+  val () = _wb(buf, c, 22)
+  val off = _wid_borrow(buf, c + 1, host, hlen)
+  val off = _wid_borrow(buf, off, root, rlen)
+  val () = cursor := off
   prval () = fold@(doc)
 in end
 
